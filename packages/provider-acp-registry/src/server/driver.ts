@@ -32,7 +32,12 @@ import { makeAcpRegistryTextGeneration } from "./textGeneration.ts";
 import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import { makeManagedServerProvider } from "@t3tools/provider-core/server/managedProvider";
 import { resolveUsageLimitsAfterProbe } from "@t3tools/provider-core/server/usageLimits";
-import { devinCredentialScope, isDevinAgent, makeDevinUsageProbe } from "./devinUsageLimits.ts";
+import {
+  devinCredentialScope,
+  isDevinAgent,
+  makeDevinUsageProbe,
+  usesDevinToken,
+} from "./devinUsageLimits.ts";
 import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
 import {
   defaultProviderContinuationIdentity,
@@ -451,9 +456,11 @@ export function buildCheckedAcpRegistrySnapshot(
       | { readonly status: "failed"; readonly message: string };
     readonly probe?: AcpRegistryConfigurationProbeResult;
     readonly probeError?: AcpRegistryOperationError;
+    readonly environment?: NodeJS.ProcessEnv;
   },
 ): ServerProvider {
   const readiness = acpRegistrySnapshotReadiness(input.inspection);
+  const devinToken = input.environment ? usesDevinToken(input.settings, input.environment) : false;
   const probeFailed = input.probeError !== undefined;
   const advertisedAuthMethod =
     input.probeError?.reason === "authentication_failed"
@@ -461,14 +468,18 @@ export function buildCheckedAcpRegistrySnapshot(
           (method) => method.id === input.settings.authMethodId,
         ) ?? input.probeError.authMethods?.[0])
       : undefined;
-  const authenticationMessage = advertisedAuthMethod
-    ? advertisedAuthMethod.type === "terminal" && advertisedAuthMethod.command
-      ? `Sign in in provider settings using "${advertisedAuthMethod.name}". The login terminal runs on this environment.`
-      : advertisedAuthMethod.type === "env_var" &&
-          (advertisedAuthMethod.envVarNames?.length ?? 0) > 0
-        ? `Set ${advertisedAuthMethod.envVarNames!.join(", ")} under this instance's environment variables in provider settings. A4 Code will detect it on the next provider refresh.`
-        : `Sign in in provider settings using "${advertisedAuthMethod.name}".`
-    : undefined;
+  const authenticationMessage = devinToken
+    ? input.probeError?.reason === "authentication_failed"
+      ? "Devin rejected this instance's token. Check that it is valid and has not expired, or remove it to use the Devin CLI login."
+      : undefined
+    : advertisedAuthMethod
+      ? advertisedAuthMethod.type === "terminal" && advertisedAuthMethod.command
+        ? `Sign in in provider settings using "${advertisedAuthMethod.name}". The login terminal runs on this environment.`
+        : advertisedAuthMethod.type === "env_var" &&
+            (advertisedAuthMethod.envVarNames?.length ?? 0) > 0
+          ? `Set ${advertisedAuthMethod.envVarNames!.join(", ")} under this instance's environment variables in provider settings. A4 Code will detect it on the next provider refresh.`
+          : `Sign in in provider settings using "${advertisedAuthMethod.name}".`
+      : undefined;
   return baseSnapshot({
     ...input,
     ...(input.inspection.status === "ready" && input.inspection.documentationUrl
@@ -485,7 +496,8 @@ export function buildCheckedAcpRegistrySnapshot(
       ? {
           // Discovery sessions and an empty auth-method list do not prove sign-in.
           status: "unknown",
-          canLogout: input.probe.probe.sessionManagement.canLogout,
+          // Removing the token is this instance's sign-out; the agent's logout clears the shared login.
+          canLogout: !devinToken && input.probe.probe.sessionManagement.canLogout,
         }
       : input.probeError?.reason === "authentication_failed"
         ? {

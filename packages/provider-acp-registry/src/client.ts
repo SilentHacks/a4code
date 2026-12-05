@@ -16,6 +16,15 @@ export const acpRegistryClient = defineProviderClient({
         description:
           "Optional. Runs this instance as its own Devin account. Create a personal access token in Devin under Settings > Devin API. Leave empty to use the Devin CLI login on this environment.",
         placeholder: "cog_...",
+        link: {
+          label: "Create Devin token",
+          href: "https://docs.devin.ai/api-reference/personal-access-tokens",
+        },
+        valueFormat: {
+          prefix: "cog_",
+          message: "A Devin token starts with cog_. Nothing was saved.",
+        },
+        removeLabel: "Remove token",
         sensitive: true,
       },
     ],

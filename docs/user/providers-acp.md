@@ -44,7 +44,7 @@ Devin’s daily and weekly usage limits appear in Usage limits once you sign in 
 
 ## Multiple Devin accounts
 
-Devin instances share the Devin CLI login on the environment. To run another account, add Devin again from the ACP Registry, name it (for example **Work**), and paste a [personal access token](https://docs.devin.ai/api-reference/personal-access-tokens) for that account into **Devin token**, either while adding it or later under the instance's **Setup** settings. A4 Code signs that instance in with the token and never puts it in the agent's environment. Each account shows its own limits under **Devin** in Usage limits. To sign such an instance out, remove its token.
+Devin instances share the Devin CLI login on the environment. To run another account, add Devin again from the ACP Registry, name it (for example **Work**), and paste a [personal access token](https://docs.devin.ai/api-reference/personal-access-tokens) for that account into **Devin token**, either while adding it or later under the instance's **Setup** settings. A4 Code signs that instance in with the token and never puts it in the agent's environment. Each account shows its own limits under **Devin** in Usage limits. A token that Devin rejects shows on the instance as a sign-in problem. To sign such an instance out, choose **Remove token**; the Devin CLI login is left alone.
 
 ## Checkpoints
 

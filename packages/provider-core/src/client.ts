@@ -11,6 +11,12 @@ export interface ProviderEnvironmentField {
   readonly description?: string;
   readonly placeholder?: string;
   readonly sensitive?: boolean;
+  /** Where the user gets the value, shown as a link under the description. */
+  readonly link?: { readonly label: string; readonly href: string };
+  /** Values that do not start with `prefix` are refused before they are saved, with `message`. */
+  readonly valueFormat?: { readonly prefix: string; readonly message: string };
+  /** Names the clear action when clearing the field is how the instance signs out. */
+  readonly removeLabel?: string;
 }
 
 export interface ProviderIcon {

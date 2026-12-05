@@ -82,6 +82,14 @@ export function withDevinHostCredential<
   };
 }
 
+/** Whether the instance signs in with its own token instead of the CLI login. */
+export function usesDevinToken(settings: AcpRegistrySettings, environment: NodeJS.ProcessEnv) {
+  return (
+    isDevinAgent(settings, (path) => path.split(/[\/]/u).at(-1) ?? "") &&
+    devinEnvironmentCredentials(environment) !== undefined
+  );
+}
+
 /** Names the account an instance's token signs in to, so only instances sharing it share auth. */
 export function devinCredentialScope(environment: NodeJS.ProcessEnv) {
   const credentials = devinEnvironmentCredentials(environment);
