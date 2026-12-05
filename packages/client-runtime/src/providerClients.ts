@@ -106,6 +106,12 @@ export function getProviderClient(driver: string | null | undefined) {
   return isProviderDriverKind(driver) ? providerClients.get(driver) : undefined;
 }
 
+/** The provider name shown beside usage limits. */
+export function providerUsageLabel(driver: string): string {
+  const client = getProviderClient(driver);
+  return client?.usageLabel ?? client?.label ?? driver;
+}
+
 export function resolveModelShortName(
   model: { readonly name: string; readonly shortName?: string | undefined },
   driverKind: ProviderDriverKind | null | undefined,

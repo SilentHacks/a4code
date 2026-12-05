@@ -99,6 +99,46 @@ function providerWithModels(
 }
 
 describe("acpRegistrySnapshotReadiness", () => {
+  it("signs a Devin instance with its own token out by removing the token", () => {
+    const devin = (environment: NodeJS.ProcessEnv, probeError?: AcpRegistryOperationError) =>
+      buildCheckedAcpRegistrySnapshot({
+        ...identity,
+        settings: decodeSettings({ agentId: "devin" }),
+        checkedAt: "2026-08-13T10:00:00.000Z",
+        inspection: { status: "ready", agentId: "devin", version: "1.0.0", distribution: "binary" },
+        environment,
+        ...(probeError
+          ? { probeError }
+          : {
+              probe: {
+                probe: {
+                  instanceId: identity.instanceId,
+                  ready: true,
+                  icon: null,
+                  authMethods: [],
+                  models: [],
+                  currentModelId: null,
+                  configOptions: [],
+                  sessionManagement: { ...noSessionManagement, canLogout: true },
+                },
+                slashCommands: [],
+                skills: [],
+              },
+            }),
+      });
+    expect(devin({}).auth.canLogout).toBe(true);
+    expect(devin({ DEVIN_API_TOKEN: "cog_work" }).auth.canLogout).toBe(false);
+    expect(
+      devin(
+        { DEVIN_API_TOKEN: "cog_work" },
+        new AcpRegistryOperationError({
+          reason: "authentication_failed",
+          message: "The ACP agent could not complete authentication.",
+        }),
+      ).message,
+    ).toContain("Devin rejected this instance's token");
+  });
+
   it("keeps authentication unknown when an agent permits a discovery session before sign-in", () => {
     const snapshot = buildCheckedAcpRegistrySnapshot({
       ...identity,

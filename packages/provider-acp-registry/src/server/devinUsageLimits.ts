@@ -17,6 +17,8 @@ import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } fr
 // The Devin CLI reads its quota from this Windsurf seat-management RPC with its stored login.
 const GET_USER_STATUS = "/exa.seat_management_pb.SeatManagementService/GetUserStatus";
 const CLI_VERSION = "3000.14.30821";
+// Where the CLI sends an API key that names no server of its own.
+const DEFAULT_API_SERVER_URL = "https://server.codeium.com";
 
 /** Protobuf JSON writes int64 as a string. */
 const Int64 = Schema.Union([Schema.Number, Schema.String]);
@@ -41,6 +43,65 @@ const UserStatusResponse = Schema.Struct({
   planInfo: Schema.optional(PlanInfo),
 });
 const decodeUserStatus = Schema.decodeUnknownEffect(UserStatusResponse);
+
+/** The instance environment variable that holds a Devin account's token. */
+export const DEVIN_TOKEN_VARIABLE = "DEVIN_API_TOKEN";
+
+/** An instance with its own token runs as that account; without one it shares the CLI login. */
+export function devinEnvironmentCredentials(environment: NodeJS.ProcessEnv) {
+  const apiKey = environment[DEVIN_TOKEN_VARIABLE]?.trim();
+  return apiKey
+    ? {
+        apiKey,
+        apiServerUrl: environment.WINDSURF_API_SERVER_URL?.trim() || DEFAULT_API_SERVER_URL,
+      }
+    : undefined;
+}
+
+/** Removes the host-only token before an environment is handed to agent-controlled processes. */
+export function withoutDevinTokenEnvironment(environment: NodeJS.ProcessEnv) {
+  const { [DEVIN_TOKEN_VARIABLE]: _token, ...scrubbed } = environment;
+  return scrubbed;
+}
+
+/**
+ * Hands the instance's token to the CLI through ACP `authenticate` and keeps it out of the agent's
+ * environment, where every terminal and tool the agent starts would inherit it.
+ */
+export function withDevinHostCredential<
+  Spawn extends { readonly env?: NodeJS.ProcessEnv | undefined },
+>(
+  spawn: Spawn,
+): Spawn & {
+  readonly hostCredential?: {
+    readonly methodId: string;
+    readonly meta: { readonly api_key: string };
+  };
+} {
+  const credentials = spawn.env && devinEnvironmentCredentials(spawn.env);
+  if (!credentials) return spawn;
+  return {
+    ...spawn,
+    env: withoutDevinTokenEnvironment(spawn.env ?? {}),
+    hostCredential: { methodId: "windsurf-api-key", meta: { api_key: credentials.apiKey } },
+  };
+}
+
+/** Whether the instance signs in with its own token instead of the CLI login. */
+export function usesDevinToken(settings: AcpRegistrySettings, environment: NodeJS.ProcessEnv) {
+  return (
+    isDevinAgent(settings, (path) => path.split(/[\/]/u).at(-1) ?? "") &&
+    devinEnvironmentCredentials(environment) !== undefined
+  );
+}
+
+/** Names the account an instance's token signs in to, so only instances sharing it share auth. */
+export function devinCredentialScope(environment: NodeJS.ProcessEnv) {
+  const credentials = devinEnvironmentCredentials(environment);
+  return credentials
+    ? Hex.encode(sha256(new TextEncoder().encode(`devin-key\0${credentials.apiKey}`))).slice(0, 16)
+    : undefined;
+}
 
 export function isDevinAgent(settings: AcpRegistrySettings, basename: (path: string) => string) {
   return settings.source === "local"
@@ -136,12 +197,14 @@ export const makeDevinUsageProbe = Effect.fn("makeDevinUsageProbe")(function* (
 
   return Effect.gen(function* (): Effect.fn.Return<ServerProviderUsageLimits> {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
-    const credentials = credentialsPath
-      ? yield* fs.readFileString(credentialsPath).pipe(
-          Effect.map(parseDevinCredentials),
-          Effect.orElseSucceed(() => undefined),
-        )
-      : undefined;
+    const credentials =
+      devinEnvironmentCredentials(environment) ??
+      (credentialsPath
+        ? yield* fs.readFileString(credentialsPath).pipe(
+            Effect.map(parseDevinCredentials),
+            Effect.orElseSucceed(() => undefined),
+          )
+        : undefined);
     if (!credentials) {
       return makeUnavailableUsageLimits({
         checkedAt,

@@ -3,6 +3,7 @@ import {
   extractClaudeSubagentSessionEvent,
   isClaudeProvisionalSubagentTool,
 } from "./claudeAcp.ts";
+import { DEVIN_TOKEN_VARIABLE, withoutDevinTokenEnvironment } from "./devinUsageLimits.ts";
 import {
   normalizeDevinSessionUpdate,
   normalizeDevinToolCall,
@@ -169,7 +170,12 @@ function makeAcpRegistryRuntime(
               ? resolved.spawn
               : {
                   ...resolved.spawn,
-                  env: { ...resolved.spawn.env, ...processEnvironment },
+                  // The instance's Devin token goes through `hostCredential`, never the env.
+                  env: {
+                    ...resolved.spawn.env,
+                    ...processEnvironment,
+                    ...(resolved.spawn.hostCredential ? { [DEVIN_TOKEN_VARIABLE]: undefined } : {}),
+                  },
                 },
           ...(options.settings.authMethodId ? { authMethodId: options.settings.authMethodId } : {}),
           customModels: readCustomModelEntries(options.settings.customModels).map(
@@ -424,7 +430,7 @@ export const makeAcpRegistryAdapterV2 = Effect.fn("makeAcpRegistryAdapterV2")(fu
     ...(isDevin
       ? {
           clientTerminals: {
-            environment: options.environment,
+            environment: withoutDevinTokenEnvironment(options.environment),
             shellCommands: true,
           },
         }

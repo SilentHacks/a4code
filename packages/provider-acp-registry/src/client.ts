@@ -6,6 +6,29 @@ import { AcpRegistrySettings } from "./settings.ts";
 export const acpRegistryClient = defineProviderClient({
   driverKind: ProviderDriverKind.make("acpRegistry"),
   label: "ACP Registry",
+  // Devin is the only registry agent whose limits A4 Code reads.
+  usageLabel: "Devin",
+  acpRegistryAgentEnvironmentFields: {
+    devin: [
+      {
+        name: "DEVIN_API_TOKEN",
+        label: "Devin token",
+        description:
+          "Optional. Runs this instance as its own Devin account. Create a personal access token in Devin under Settings > Devin API. Leave empty to use the Devin CLI login on this environment.",
+        placeholder: "cog_...",
+        link: {
+          label: "Create Devin token",
+          href: "https://docs.devin.ai/api-reference/personal-access-tokens",
+        },
+        valueFormat: {
+          prefix: "cog_",
+          message: "A Devin token starts with cog_. Nothing was saved.",
+        },
+        removeLabel: "Remove token",
+        sensitive: true,
+      },
+    ],
+  },
   settingsSchema: AcpRegistrySettings,
   hasDefaultInstance: false,
   icon: {

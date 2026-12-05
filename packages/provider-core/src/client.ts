@@ -11,6 +11,12 @@ export interface ProviderEnvironmentField {
   readonly description?: string;
   readonly placeholder?: string;
   readonly sensitive?: boolean;
+  /** Where the user gets the value, shown as a link under the description. */
+  readonly link?: { readonly label: string; readonly href: string };
+  /** Values that do not start with `prefix` are refused before they are saved, with `message`. */
+  readonly valueFormat?: { readonly prefix: string; readonly message: string };
+  /** Names the clear action when clearing the field is how the instance signs out. */
+  readonly removeLabel?: string;
 }
 
 export interface ProviderIcon {
@@ -40,6 +46,12 @@ export interface ProviderClientDefinition {
   readonly modelFamilies?: ReadonlyArray<string>;
   readonly settingsSchema: ProviderSettingsSchema;
   readonly environmentFields?: ReadonlyArray<ProviderEnvironmentField>;
+  /** Environment fields for single ACP Registry agents, keyed by agent ID. */
+  readonly acpRegistryAgentEnvironmentFields?: Readonly<
+    Record<string, ReadonlyArray<ProviderEnvironmentField>>
+  >;
+  /** Names the provider's usage limits when they come from one agent rather than the driver. */
+  readonly usageLabel?: string;
   readonly hasDefaultInstance?: boolean;
   readonly badgeLabel?: string;
   /** `false` lists the provider under Add provider's "Show more" instead of up front. */

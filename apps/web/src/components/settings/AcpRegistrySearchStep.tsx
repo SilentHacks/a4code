@@ -41,6 +41,7 @@ function errorMessage(error: unknown): string {
 }
 
 const ACP_REGISTRY_SEARCH_DEBOUNCE_MS = 300;
+const ACP_REGISTRY_CLIENT = providerClients.get(ProviderDriverKind.make("acpRegistry"));
 const FIRST_CLASS_REGISTRY_AGENT_IDS = new Set(
   providerClients.definitions.flatMap((definition) => definition.acpRegistryAgentIds ?? []),
 );
@@ -268,7 +269,11 @@ export function AcpRegistrySearchStep({
               {results.map((agent) => (
                 <AcpRegistryAgentRow
                   agent={agent}
-                  alreadyAdded={isConfiguredAcpRegistryAgent(providerInstances, agent.id)}
+                  alreadyAdded={
+                    // An agent with its own credential field can be added once per account.
+                    !ACP_REGISTRY_CLIENT?.acpRegistryAgentEnvironmentFields?.[agent.id] &&
+                    isConfiguredAcpRegistryAgent(providerInstances, agent.id)
+                  }
                   canAdd={canManageProviders && preparingId === null}
                   isPreparing={preparingId === agent.id}
                   key={agent.id}

@@ -289,7 +289,7 @@ function readProviderEnvironmentVariable(
   return environment?.find((variable) => variable.name === name);
 }
 
-function providerEnvironmentWithoutNames(
+export function providerEnvironmentWithoutNames(
   environment: ReadonlyArray<ProviderInstanceEnvironmentVariable> | undefined,
   names: ReadonlySet<string>,
 ): ReadonlyArray<ProviderInstanceEnvironmentVariable> {
@@ -342,7 +342,7 @@ export function nextProviderEnvironmentWithFieldSecret(
     : [...others, { name: field.name, value: secret, sensitive: true }];
 }
 
-function ProviderEnvironmentFieldRow(props: {
+export function ProviderEnvironmentFieldRow(props: {
   readonly field: ProviderEnvironmentField;
   readonly variable: ProviderInstanceEnvironmentVariable | undefined;
   readonly idPrefix: string;
@@ -359,11 +359,38 @@ function ProviderEnvironmentFieldRow(props: {
   const gt = useGT();
   const inputId = `${props.idPrefix}-environment-${props.field.name}`;
   const value = props.variable?.valueRedacted ? "" : (props.variable?.value ?? "");
+  const [rejected, setRejected] = useState(false);
+  const commit = (next: string) => {
+    const trimmed = next.trim();
+    const invalid =
+      props.field.valueFormat !== undefined &&
+      trimmed !== "" &&
+      !trimmed.startsWith(props.field.valueFormat.prefix);
+    setRejected(invalid);
+    if (!invalid) props.onCommit(props.field, next);
+  };
 
   return (
     <SettingsRow
       title={<label htmlFor={inputId}>{props.field.label}</label>}
-      description={props.field.description}
+      description={
+        props.field.link ? (
+          <>
+            {props.field.description}{" "}
+            <a
+              className="underline underline-offset-2 hover:text-foreground"
+              href={props.field.link.href}
+              rel="noreferrer"
+              target="_blank"
+            >
+              {props.field.link.label}
+            </a>
+          </>
+        ) : (
+          props.field.description
+        )
+      }
+      status={rejected ? props.field.valueFormat?.message : undefined}
       managed={props.managedReason}
       control={
         <div className="flex w-full min-w-0 items-center gap-2 @min-[32rem]/settings-row:w-56">
@@ -384,7 +411,7 @@ function ProviderEnvironmentFieldRow(props: {
               size="sm"
               className="min-w-0 flex-1"
               value={value}
-              onCommit={(next) => props.onCommit(props.field, next)}
+              onCommit={commit}
               placeholder={props.field.placeholder}
               configured={props.variable?.valueRedacted === true}
               spellCheck={false}
@@ -394,7 +421,17 @@ function ProviderEnvironmentFieldRow(props: {
               onSecretChange={(secret) => props.onSecretChange(props.field, secret)}
             />
           )}
-          {props.variable ? (
+          {props.variable && props.field.removeLabel ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost-destructive"
+              className="shrink-0"
+              onClick={() => props.onRemove(props.field)}
+            >
+              {props.field.removeLabel}
+            </Button>
+          ) : props.variable ? (
             <Button
               type="button"
               size="icon-sm"
@@ -1020,7 +1057,14 @@ export function ProviderInstanceCard({
         : (rest as ProviderInstanceConfig),
     );
   };
-  const environmentFields = driverOption?.environmentFields ?? [];
+  const environmentFields =
+    driverOption?.environmentFields ??
+    (readConfigString(instance.config, "source") === "local"
+      ? undefined
+      : driverOption?.acpRegistryAgentEnvironmentFields?.[
+          readConfigString(instance.config, "agentId") ?? ""
+        ]) ??
+    [];
   const environmentFieldNames = new Set(environmentFields.map((field) => field.name));
   const genericEnvironment = providerEnvironmentWithoutNames(
     instance.environment,

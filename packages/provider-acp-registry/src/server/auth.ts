@@ -83,6 +83,8 @@ export const makeAcpRegistryAuth = Effect.fn("makeAcpRegistryAuth")(function* (o
   readonly cwd: string;
   readonly environment: NodeJS.ProcessEnv;
   readonly onChanged: (authenticated: boolean) => Effect.Effect<void>;
+  /** Set when this instance's environment carries its own credential instead of the agent's login. */
+  readonly credentialScope?: string | undefined;
   readonly makeRuntime?: (
     spawn: AcpSessionRuntime.AcpSpawnInput,
   ) => Effect.Effect<Runtime, ProviderSetupError, Scope.Scope>;
@@ -409,13 +411,28 @@ export const makeAcpRegistryAuth = Effect.fn("makeAcpRegistryAuth")(function* (o
         Effect.fail(failure("logout", "The ACP agent did not finish signing out in time.")),
     }),
   );
-  const signOut = (
-    Option.isSome(coordinator) ? coordinator.value.withForegroundStartup(agentKey, logout) : logout
-  ).pipe(Effect.andThen(options.onChanged(false)));
+  // The agent's own logout clears the login its other instances share, not this instance's token.
+  const signOut = options.credentialScope
+    ? Effect.fail(
+        failure(
+          "logout",
+          "This instance signs in with its Devin token. Remove the token in provider settings to sign out.",
+        ),
+      )
+    : (Option.isSome(coordinator)
+        ? coordinator.value.withForegroundStartup(agentKey, logout)
+        : logout
+      ).pipe(Effect.andThen(options.onChanged(false)));
   return yield* ProviderAuthFlow.make({
     instanceId: options.instanceId,
-    // ACP omits credential scope; assume an agent's instances share credentials in this environment.
-    credentialBinding: { owner: "provider", key: `acp:${agentKey}` },
+    // ACP omits credential scope; assume an agent's instances share credentials in this environment
+    // unless the instance carries its own credential.
+    credentialBinding: {
+      owner: "provider",
+      key: options.credentialScope
+        ? `acp:${agentKey}:${options.credentialScope}`
+        : `acp:${agentKey}`,
+    },
     methods,
     ...(options.settings.authMethodId ? { defaultMethodId: options.settings.authMethodId } : {}),
     authenticate,
