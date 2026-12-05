@@ -114,19 +114,19 @@ function ServerFiles(props: {
 
   const share = async (entry: HostFileEntry) => {
     if (httpBaseUrl === null) {
-      Dialog.alert(gt("Not connected"), gt("Reconnect to the environment and try again."));
+      Dialog.alert(gt`Not connected`, gt`Reconnect to the environment and try again.`);
       return;
     }
     setBusy(entry.path);
     const download = async () => {
       const result = await createDownloadUrl({ environmentId, input: { path: entry.path } });
       if (result._tag !== "Success") {
-        reportFailure(gt("Could not download"), result);
+        reportFailure(gt`Could not download`, result);
         return;
       }
       const url = resolveAssetUrl(httpBaseUrl, result.value.relativeUrl);
       if (url === null) {
-        Dialog.alert(gt("Not connected"), gt("Reconnect to the environment and try again."));
+        Dialog.alert(gt`Not connected`, gt`Reconnect to the environment and try again.`);
         return;
       }
       await downloadAndShareAttachment({
@@ -141,8 +141,8 @@ function ServerFiles(props: {
     await download()
       .catch((cause: unknown) => {
         Dialog.alert(
-          gt("Could not download"),
-          cause instanceof Error ? cause.message : gt("Try again."),
+          gt`Could not download`,
+          cause instanceof Error ? cause.message : gt`Try again.`,
         );
       })
       .finally(() => setBusy(null));
@@ -150,16 +150,16 @@ function ServerFiles(props: {
 
   const promptRename = (entry: HostFileEntry) =>
     Dialog.prompt({
-      title: gt("Rename or move"),
+      title: gt`Rename or move`,
       initialValue: entry.name,
-      confirmText: gt("Rename"),
+      confirmText: gt`Rename`,
       onConfirm: (value) => {
         const name = value.trim();
         if (!currentPath || name.length === 0 || name === entry.name) return;
         const to =
           name.startsWith("/") || name.startsWith("~") ? name : joinHostPath(currentPath, name);
         void rename({ environmentId, input: { from: entry.path, to } }).then((result) => {
-          if (result._tag !== "Success") reportFailure(gt("Could not rename"), result);
+          if (result._tag !== "Success") reportFailure(gt`Could not rename`, result);
           refresh();
         });
       },
@@ -167,16 +167,16 @@ function ServerFiles(props: {
 
   const promptDelete = (entry: HostFileEntry) =>
     Dialog.confirm({
-      title: gt('Delete "{name}" permanently?', { name: entry.name }),
+      title: gt`Delete "${{ name: entry.name }}" permanently?`,
       message:
         entry.kind === "directory"
-          ? gt("The folder and everything inside it will be deleted. This cannot be undone.")
-          : gt("This cannot be undone."),
+          ? gt`The folder and everything inside it will be deleted. This cannot be undone.`
+          : gt`This cannot be undone.`,
       confirmText: "Delete",
       destructive: true,
       onConfirm: () => {
         void remove({ environmentId, input: { paths: [entry.path] } }).then((result) => {
-          if (result._tag !== "Success") reportFailure(gt("Could not delete"), result);
+          if (result._tag !== "Success") reportFailure(gt`Could not delete`, result);
           refresh();
         });
       },
@@ -190,17 +190,17 @@ function ServerFiles(props: {
       displayHostPath(entry.path, listing?.homePath ?? null),
       [
         {
-          text: directory ? gt("Download .tar.gz") : gt("Share"),
+          text: directory ? gt`Download .tar.gz` : gt`Share`,
           onPress: () => void share(entry),
         },
-        { text: gt("Copy path"), onPress: () => copyTextWithHaptic(entry.path) },
+        { text: gt`Copy path`, onPress: () => copyTextWithHaptic(entry.path) },
         {
-          text: gt("More…"),
+          text: gt`More…`,
           onPress: () =>
             Dialog.alert(entry.name, undefined, [
-              { text: gt("Rename or move"), onPress: () => promptRename(entry) },
+              { text: gt`Rename or move`, onPress: () => promptRename(entry) },
               { text: "Delete", style: "destructive", onPress: () => promptDelete(entry) },
-              { text: gt("Cancel"), style: "cancel" },
+              { text: gt`Cancel`, style: "cancel" },
             ]),
         },
       ],
@@ -210,15 +210,15 @@ function ServerFiles(props: {
 
   const promptNewFolder = () =>
     Dialog.prompt({
-      title: gt("New folder"),
+      title: gt`New folder`,
       initialValue: "",
-      confirmText: gt("Create"),
+      confirmText: gt`Create`,
       onConfirm: (value) => {
         const name = value.trim();
         if (!currentPath || name.length === 0) return;
         void mkdir({ environmentId, input: { path: joinHostPath(currentPath, name) } }).then(
           (result) => {
-            if (result._tag !== "Success") reportFailure(gt("Could not create folder"), result);
+            if (result._tag !== "Success") reportFailure(gt`Could not create folder`, result);
             refresh();
           },
         );
@@ -227,9 +227,9 @@ function ServerFiles(props: {
 
   const promptGoTo = () =>
     Dialog.prompt({
-      title: gt("Go to path"),
+      title: gt`Go to path`,
       initialValue: displayHostPath(currentPath ?? "~", listing?.homePath ?? null),
-      confirmText: gt("Open"),
+      confirmText: gt`Open`,
       onConfirm: (value) => void navigate(value.trim() || "~"),
     });
 
@@ -237,13 +237,13 @@ function ServerFiles(props: {
     new Promise<HostFilesUploadConflict | null>((resolve) =>
       Dialog.alert(
         names.length === 1
-          ? gt('"{value}" already exists', { value: names[0] })
-          : gt("{count} files already exist", { count: names.length }),
-        gt("Replace them, or keep both with a numbered name."),
+          ? gt`"${{ value: names[0] }}" already exists`
+          : gt`${{ count: names.length }} files already exist`,
+        gt`Replace them, or keep both with a numbered name.`,
         [
-          { text: gt("Cancel"), style: "cancel", onPress: () => resolve(null) },
-          { text: gt("Keep both"), onPress: () => resolve("keep-both") },
-          { text: gt("Replace"), style: "destructive", onPress: () => resolve("replace") },
+          { text: gt`Cancel`, style: "cancel", onPress: () => resolve(null) },
+          { text: gt`Keep both`, onPress: () => resolve("keep-both") },
+          { text: gt`Replace`, style: "destructive", onPress: () => resolve("replace") },
         ],
         { cancelable: true, onDismiss: () => resolve(null) },
       ),
@@ -272,7 +272,7 @@ function ServerFiles(props: {
         input: { directory, name: asset.name, sizeBytes: asset.size ?? file.size, conflict },
       });
       if (issued._tag !== "Success") {
-        reportFailure(gt("Could not upload {name}", { name: asset.name }), issued);
+        reportFailure(gt`Could not upload ${{ name: asset.name }}`, issued);
         continue;
       }
       const uploadUrl = resolveAssetUrl(httpBaseUrl, issued.value.relativeUrl);
@@ -286,14 +286,14 @@ function ServerFiles(props: {
         .then((result) => {
           if (result.status < 200 || result.status >= 300) {
             Dialog.alert(
-              gt("Could not upload {name}", { name: asset.name }),
-              result.body || gt("Status {status}", { status: result.status }),
+              gt`Could not upload ${{ name: asset.name }}`,
+              result.body || gt`Status ${{ status: result.status }}`,
             );
           }
         })
         .catch((cause: unknown) => {
           Dialog.alert(
-            gt("Could not upload {name}", { name: asset.name }),
+            gt`Could not upload ${{ name: asset.name }}`,
             cause instanceof Error ? cause.message : "",
           );
         });
@@ -312,29 +312,29 @@ function ServerFiles(props: {
         allowed
           ? [
               {
-                accessibilityLabel: gt("Up one folder"),
+                accessibilityLabel: gt`Up one folder`,
                 icon: "arrow.up",
                 disabled: !listing?.parentPath,
                 onPress: () => listing?.parentPath && void navigate(listing.parentPath),
               },
               {
-                accessibilityLabel: gt("Go to path"),
+                accessibilityLabel: gt`Go to path`,
                 icon: "magnifyingglass",
                 onPress: promptGoTo,
               },
               {
-                accessibilityLabel: showHidden ? gt("Hide hidden files") : gt("Show hidden files"),
+                accessibilityLabel: showHidden ? gt`Hide hidden files` : gt`Show hidden files`,
                 icon: showHidden ? "eye" : "eye.slash",
                 onPress: () => setShowHidden((value) => !value),
               },
               {
-                accessibilityLabel: gt("New folder"),
+                accessibilityLabel: gt`New folder`,
                 icon: "folder.badge.plus",
                 disabled: !currentPath,
                 onPress: promptNewFolder,
               },
               {
-                accessibilityLabel: gt("Upload files"),
+                accessibilityLabel: gt`Upload files`,
                 icon: "tray.and.arrow.up",
                 disabled: !currentPath || busy !== null,
                 loading: busy !== null,
@@ -351,10 +351,8 @@ function ServerFiles(props: {
       >
         {!allowed ? (
           <EmptyState
-            title={gt("Server files unavailable")}
-            detail={gt(
-              "This connection needs terminal access on the environment to browse its files.",
-            )}
+            title={gt`Server files unavailable`}
+            detail={gt`This connection needs terminal access on the environment to browse its files.`}
           />
         ) : (
           <ListSection
@@ -377,7 +375,7 @@ function ServerFiles(props: {
                   key={entry.path}
                   accessibilityRole="button"
                   accessibilityLabel={entry.name}
-                  accessibilityHint={directory ? gt("Opens the folder") : gt("Shows file actions")}
+                  accessibilityHint={directory ? gt`Opens the folder` : gt`Shows file actions`}
                   onPress={() => (directory ? void navigate(entry.path) : showActions(entry))}
                   onLongPress={() => showActions(entry)}
                 >

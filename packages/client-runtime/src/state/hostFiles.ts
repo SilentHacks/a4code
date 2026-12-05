@@ -1,5 +1,4 @@
-import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import { mFallback, msg, type M } from "gt-i18n";
 import { WS_METHODS, type HostFileEntry } from "@t3tools/contracts";
 import type { Atom } from "effect/reactivity";
 
@@ -84,7 +83,7 @@ export function isHiddenHostEntry(entry: Pick<HostFileEntry, "name">): boolean {
 export function hostFilesFailureMessage(
   error: unknown,
   fallback: string,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string {
   if (
     typeof error === "object" &&

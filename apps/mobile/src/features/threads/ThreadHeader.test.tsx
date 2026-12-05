@@ -64,6 +64,7 @@ it("updates settle-and-new availability and callback without replacing Git or Te
       subtitle=""
       gitControls={gitControls}
       hasThreadCwd
+      cwd={null}
       inspectorMode={null}
       onOpenFilesInspector={() => {}}
       onSettleAndNewThread={onSettleAndNewThread}

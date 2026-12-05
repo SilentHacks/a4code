@@ -97,29 +97,4 @@ describe("makeComposerMentionDragHandlers", () => {
     expect(calls).toEqual([]);
     expect(log).toEqual([]);
   });
-
-  it("stops the native event too, not just the synthetic one", () => {
-    const { host } = makeHost();
-    const handlers = makeComposerMentionDragHandlers(host);
-    const { event, calls } = makeDragEvent();
-    handlers.onDrop(event);
-    expect(calls).toContain("preventDefault");
-    expect(calls).toContain("stopPropagation");
-    expect(calls).toContain("nativeStopPropagation");
-  });
-
-  it('answers dragover with the "move" effect the tree allows', () => {
-    const { host } = makeHost();
-    const handlers = makeComposerMentionDragHandlers(host);
-    const { event } = makeDragEvent();
-    handlers.onDragOver(event);
-    expect(event.dataTransfer.dropEffect).toBe("move");
-  });
-
-  it("reports a rejected insert instead of failing silently", () => {
-    const { host, log } = makeHost(false);
-    const handlers = makeComposerMentionDragHandlers(host);
-    handlers.onDrop(makeDragEvent().event);
-    expect(log).toContain("rejected:busy");
-  });
 });

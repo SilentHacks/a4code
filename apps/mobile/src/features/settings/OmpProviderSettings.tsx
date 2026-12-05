@@ -49,7 +49,7 @@ export function OmpProviderSettings({ environment }: { readonly environment: Set
           <SettingsSwitchRow
             icon="terminal"
             label={`${instance.displayName} (${instance.id})`}
-            subtitle={gt("Enable Oh My Pi for new threads")}
+            subtitle={gt`Enable Oh My Pi for new threads`}
             value={instance.enabled}
             disabled={pending}
             onValueChange={(enabled) => save(instance.id, { enabled })}
@@ -57,7 +57,7 @@ export function OmpProviderSettings({ environment }: { readonly environment: Set
           <View className="gap-3 p-4">
             <OmpSettingField
               key={`${instance.id}:binary:${instance.config.binaryPath}`}
-              label={gt("OMP executable")}
+              label={gt`OMP executable`}
               value={instance.config.binaryPath}
               placeholder="omp"
               disabled={pending}
@@ -65,9 +65,9 @@ export function OmpProviderSettings({ environment }: { readonly environment: Set
             />
             <OmpSettingField
               key={`${instance.id}:profile:${instance.config.profile}`}
-              label={gt("OMP profile")}
+              label={gt`OMP profile`}
               value={instance.config.profile}
-              placeholder={gt("Default profile")}
+              placeholder={gt`Default profile`}
               disabled={pending}
               save={(profile) => save(instance.id, { profile })}
             />
@@ -76,7 +76,7 @@ export function OmpProviderSettings({ environment }: { readonly environment: Set
       ))}
       <SettingsActionRow
         icon="plus"
-        label={gt("Add Oh My Pi provider")}
+        label={gt`Add Oh My Pi provider`}
         disabled={pending}
         onPress={() => save(nextMobileOmpInstanceId(settings), { enabled: true })}
       />

@@ -265,7 +265,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
     else if (entry.kind === "symlink" && entry.targetKind === null) {
       toastManager.add({
         type: "error",
-        title: gt("Broken link"),
+        title: gt`Broken link`,
         description: entry.symlinkTarget,
       });
     } else onOpenFile(entry.path);
@@ -279,7 +279,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
     if (result._tag !== "Success") {
       toastManager.add({
         type: "error",
-        title: gt("Download failed"),
+        title: gt`Download failed`,
         description: hostFilesFailureMessage(squashAtomCommandFailure(result), entry.path, m),
       });
       return;
@@ -297,7 +297,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
 
   const copyPath = async (path: string) => {
     await writeTextToClipboard(path);
-    toastManager.add({ type: "success", title: gt("Path copied"), description: path });
+    toastManager.add({ type: "success", title: gt`Path copied`, description: path });
   };
 
   const confirmDelete = async () => {
@@ -311,7 +311,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
     if (result._tag !== "Success") {
       toastManager.add({
         type: "error",
-        title: gt("Delete failed"),
+        title: gt`Delete failed`,
         description: hostFilesFailureMessage(squashAtomCommandFailure(result), "Delete failed.", m),
       });
     }
@@ -332,7 +332,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
     if (result._tag !== "Success") {
       toastManager.add({
         type: "error",
-        title: gt("Rename failed"),
+        title: gt`Rename failed`,
         description: hostFilesFailureMessage(squashAtomCommandFailure(result), "Rename failed.", m),
       });
       return;
@@ -353,7 +353,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
     if (result._tag !== "Success") {
       toastManager.add({
         type: "error",
-        title: gt("Could not create folder"),
+        title: gt`Could not create folder`,
         description: hostFilesFailureMessage(squashAtomCommandFailure(result), name, m),
       });
       return;
@@ -386,10 +386,10 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
           const failure = squashAtomCommandFailure(issued);
           toastManager.add({
             type: "error",
-            title: gt("Could not upload {name}", { name: file.name }),
+            title: gt`Could not upload ${{ name: file.name }}`,
             description:
               hostFilesFailureKind(failure) === "already_exists"
-                ? gt("A file with that name already exists.")
+                ? gt`A file with that name already exists.`
                 : hostFilesFailureMessage(failure, "Upload failed.", m),
           });
           return;
@@ -411,7 +411,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
         if (uploadError !== null) {
           toastManager.add({
             type: "error",
-            title: gt("Could not upload {name}", { name: file.name }),
+            title: gt`Could not upload ${{ name: file.name }}`,
             description: uploadError,
           });
         }
@@ -529,34 +529,34 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
     >
       <div className="flex h-10 min-h-10 shrink-0 items-center gap-0.5 border-b border-border/60 px-2">
         <ToolbarButton
-          label={gt("Up one folder")}
+          label={gt`Up one folder`}
           disabled={!listing?.parentPath}
           onClick={() => listing?.parentPath && void navigate(listing.parentPath)}
         >
           <ArrowUp />
         </ToolbarButton>
-        <ToolbarButton label={gt("Home folder")} onClick={() => void navigate("~")}>
+        <ToolbarButton label={gt`Home folder`} onClick={() => void navigate("~")}>
           <Home />
         </ToolbarButton>
-        <ToolbarButton label={gt("Refresh")} onClick={() => void refresh()}>
+        <ToolbarButton label={gt`Refresh`} onClick={() => void refresh()}>
           <RefreshCw className={cn(loading && "animate-spin")} />
         </ToolbarButton>
         <div className="min-w-0 flex-1" />
         <ToolbarButton
-          label={showHidden ? gt("Hide hidden files") : gt("Show hidden files")}
+          label={showHidden ? gt`Hide hidden files` : gt`Show hidden files`}
           onClick={() => setShowHidden(!showHidden)}
         >
           {showHidden ? <Eye /> : <EyeOff />}
         </ToolbarButton>
         <ToolbarButton
-          label={gt("New folder")}
+          label={gt`New folder`}
           disabled={!currentPath}
           onClick={() => setCreatingFolder(true)}
         >
           <FolderPlus />
         </ToolbarButton>
         <ToolbarButton
-          label={gt("Upload files")}
+          label={gt`Upload files`}
           disabled={!currentPath}
           onClick={() => fileInputRef.current?.click()}
         >
@@ -579,7 +579,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
           <button
             type="button"
             className="flex min-w-0 flex-1 items-center overflow-x-auto rounded-md px-1 py-0.5 text-left font-mono text-xs text-muted-foreground hover:bg-accent/60"
-            aria-label={gt("Edit path")}
+            aria-label={gt`Edit path`}
             onClick={(event) => {
               if (event.target === event.currentTarget)
                 setPathDraft(displayHostPath(currentPath ?? "~", homePath));
@@ -624,7 +624,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
             <Input
               autoFocus
               size="sm"
-              aria-label={gt("Go to path")}
+              aria-label={gt`Go to path`}
               value={pathDraft}
               placeholder="/path/to/folder or ~/folder"
               onChange={(event) => setPathDraft(event.currentTarget.value)}
@@ -643,15 +643,13 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
       ) : null}
       {listing?.truncated ? (
         <div className="px-3 py-1 text-xs text-muted-foreground">
-          {gt("Showing the first {count} entries.", {
-            count: listing.entries.length.toLocaleString(),
-          })}
+          {gt`Showing the first ${{ count: listing.entries.length.toLocaleString() }} entries.`}
         </div>
       ) : null}
       <div
         ref={listRef}
         role="listbox"
-        aria-label={gt("Server files")}
+        aria-label={gt`Server files`}
         aria-multiselectable
         tabIndex={0}
         className="min-h-0 flex-1 overflow-y-auto py-1 outline-none"
@@ -662,9 +660,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
       >
         {listing && visibleEntries.length === 0 && !error ? (
           <div className="px-3 py-6 text-center text-xs text-muted-foreground">
-            {listing.entries.length > 0
-              ? gt("Only hidden files here.")
-              : gt("This folder is empty.")}
+            {listing.entries.length > 0 ? gt`Only hidden files here.` : gt`This folder is empty.`}
             <div className="mt-1">
               <T>Drop files here to upload.</T>
             </div>
@@ -733,7 +729,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
                         type="button"
                         variant="ghost"
                         size="icon-micro"
-                        aria-label={gt("Actions for {name}", { name: entry.name })}
+                        aria-label={gt`Actions for ${{ name: entry.name }}`}
                         onClick={(event) => event.stopPropagation()}
                       />
                     }
@@ -747,7 +743,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
                     </MenuItem>
                     <MenuItem onClick={() => void download(entry)}>
                       <Download />
-                      {directory ? gt("Download as .tar.gz") : gt("Download")}
+                      {directory ? gt`Download as .tar.gz` : gt`Download`}
                     </MenuItem>
                     <MenuItem onClick={() => void copyPath(entry.path)}>
                       <Copy />
@@ -775,8 +771,8 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
                     >
                       <Trash2 />
                       {selection.has(entry.path) && selectedEntries.length > 1
-                        ? gt("Delete {count} items…", { count: selectedEntries.length })
-                        : gt("Delete…")}
+                        ? gt`Delete ${{ count: selectedEntries.length }} items…`
+                        : gt`Delete…`}
                     </MenuItem>
                   </MenuPopup>
                 </Menu>
@@ -801,7 +797,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
                 type="button"
                 variant="ghost"
                 size="icon-micro"
-                aria-label={gt("Cancel {name}", { name: upload.name })}
+                aria-label={gt`Cancel ${{ name: upload.name }}`}
                 onClick={upload.abort}
               >
                 <X />
@@ -819,8 +815,8 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>
               {pendingDelete?.length === 1
-                ? gt('Delete "{name}" permanently?', { name: pendingDelete[0]?.name ?? "" })
-                : gt("Delete {count} items permanently?", { count: pendingDelete?.length ?? 0 })}
+                ? gt`Delete "${{ name: pendingDelete[0]?.name ?? "" }}" permanently?`
+                : gt`Delete ${{ count: pendingDelete?.length ?? 0 }} items permanently?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
               <T>
@@ -869,7 +865,7 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
               <Input
                 autoFocus
                 ref={renameInputRef}
-                aria-label={gt("New name")}
+                aria-label={gt`New name`}
                 value={renameDraft}
                 onChange={(event) => setRenameDraft(event.currentTarget.value)}
               />
@@ -899,14 +895,14 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
                 <T>New folder</T>
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {gt("In {path}", { path: displayHostPath(currentPath ?? "~", homePath) })}
+                {gt`In ${{ path: displayHostPath(currentPath ?? "~", homePath) }}`}
               </AlertDialogDescription>
               <Input
                 autoFocus
                 ref={folderInputRef}
-                aria-label={gt("Folder name")}
+                aria-label={gt`Folder name`}
                 value={folderDraft}
-                placeholder={gt("untitled folder")}
+                placeholder={gt`untitled folder`}
                 onChange={(event) => setFolderDraft(event.currentTarget.value)}
               />
             </AlertDialogHeader>
@@ -935,13 +931,11 @@ export function HostFilesBrowser(props: HostFilesBrowserProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>
               {conflict?.names.length === 1
-                ? gt('"{value}" already exists', { value: conflict.names[0] })
-                : gt("{count} files already exist", { count: conflict?.names.length ?? 0 })}
+                ? gt`"${{ value: conflict.names[0] }}" already exists`
+                : gt`${{ count: conflict?.names.length ?? 0 }} files already exist`}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {gt(
-                "Replace the existing files, or keep both by saving the upload with a numbered name.",
-              )}
+              {gt`Replace the existing files, or keep both by saving the upload with a numbered name.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

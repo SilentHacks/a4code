@@ -122,7 +122,7 @@ export function RenderedFileFind(props: {
     >
       <ThreadFindBar
         open={find.open}
-        label={gt("Find in file")}
+        label={gt`Find in file`}
         query={find.query}
         matchCount={matchCount}
         status={null}
