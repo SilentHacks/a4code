@@ -58,6 +58,12 @@ export function devinEnvironmentCredentials(environment: NodeJS.ProcessEnv) {
     : undefined;
 }
 
+/** Removes the host-only token before an environment is handed to agent-controlled processes. */
+export function withoutDevinTokenEnvironment(environment: NodeJS.ProcessEnv) {
+  const { [DEVIN_TOKEN_VARIABLE]: _token, ...scrubbed } = environment;
+  return scrubbed;
+}
+
 /**
  * Hands the instance's token to the CLI through ACP `authenticate` and keeps it out of the agent's
  * environment, where every terminal and tool the agent starts would inherit it.
@@ -74,10 +80,9 @@ export function withDevinHostCredential<
 } {
   const credentials = spawn.env && devinEnvironmentCredentials(spawn.env);
   if (!credentials) return spawn;
-  const { [DEVIN_TOKEN_VARIABLE]: _token, ...env } = spawn.env ?? {};
   return {
     ...spawn,
-    env,
+    env: withoutDevinTokenEnvironment(spawn.env ?? {}),
     hostCredential: { methodId: "windsurf-api-key", meta: { api_key: credentials.apiKey } },
   };
 }

@@ -3,7 +3,7 @@ import {
   extractClaudeSubagentSessionEvent,
   isClaudeProvisionalSubagentTool,
 } from "./claudeAcp.ts";
-import { DEVIN_TOKEN_VARIABLE } from "./devinUsageLimits.ts";
+import { DEVIN_TOKEN_VARIABLE, withoutDevinTokenEnvironment } from "./devinUsageLimits.ts";
 import {
   normalizeDevinSessionUpdate,
   normalizeDevinToolCall,
@@ -430,7 +430,7 @@ export const makeAcpRegistryAdapterV2 = Effect.fn("makeAcpRegistryAdapterV2")(fu
     ...(isDevin
       ? {
           clientTerminals: {
-            environment: options.environment,
+            environment: withoutDevinTokenEnvironment(options.environment),
             shellCommands: true,
           },
         }

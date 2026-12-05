@@ -8,6 +8,7 @@ import {
   devinCredentialsPath,
   devinEnvironmentCredentials,
   withDevinHostCredential,
+  withoutDevinTokenEnvironment,
   devinUsageWindows,
   parseDevinCredentials,
 } from "./devinUsageLimits.ts";
@@ -91,6 +92,10 @@ it("runs an instance with its own token as its own account", () => {
   );
   const shared = { command: "devin", env: { PATH: "/bin" } };
   assert.strictEqual(withDevinHostCredential(shared), shared);
+  assert.deepStrictEqual(
+    withoutDevinTokenEnvironment({ PATH: "/bin", DEVIN_API_TOKEN: "cog_work" }),
+    { PATH: "/bin" },
+  );
 });
 
 it("finds the CLI's credentials.toml where each platform's CLI writes it", () => {
