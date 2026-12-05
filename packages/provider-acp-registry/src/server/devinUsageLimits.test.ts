@@ -7,6 +7,7 @@ import {
   devinCredentialScope,
   devinCredentialsPath,
   devinEnvironmentCredentials,
+  withDevinHostCredential,
   devinUsageWindows,
   parseDevinCredentials,
 } from "./devinUsageLimits.ts";
@@ -69,21 +70,27 @@ it("reads the CLI's key and server from credentials.toml", () => {
   assert.isUndefined(parseDevinCredentials('api_server_url = "https://server.codeium.com"\n'));
 });
 
-it("gives an instance with its own API key its own account", () => {
-  assert.isUndefined(devinEnvironmentCredentials({ WINDSURF_API_KEY: " " }));
-  assert.deepStrictEqual(devinEnvironmentCredentials({ WINDSURF_API_KEY: "devin-work" }), {
-    apiKey: "devin-work",
-    apiServerUrl: "https://server.codeium.com",
-  });
+it("runs an instance with its own token as its own account", () => {
+  assert.isUndefined(devinEnvironmentCredentials({ DEVIN_API_TOKEN: " " }));
   assert.isUndefined(devinCredentialScope({}));
-  assert.strictEqual(
-    devinCredentialScope({ WINDSURF_API_KEY: "devin-work" }),
-    devinCredentialScope({ WINDSURF_API_KEY: "devin-work" }),
-  );
   assert.notStrictEqual(
-    devinCredentialScope({ WINDSURF_API_KEY: "devin-work" }),
-    devinCredentialScope({ WINDSURF_API_KEY: "devin-home" }),
+    devinCredentialScope({ DEVIN_API_TOKEN: "cog_work" }),
+    devinCredentialScope({ DEVIN_API_TOKEN: "cog_home" }),
   );
+  // The token reaches the CLI through ACP authenticate, not the environment its tools inherit.
+  assert.deepStrictEqual(
+    withDevinHostCredential({
+      command: "devin",
+      env: { PATH: "/bin", DEVIN_API_TOKEN: "cog_work" } as NodeJS.ProcessEnv,
+    }),
+    {
+      command: "devin",
+      env: { PATH: "/bin" },
+      hostCredential: { methodId: "windsurf-api-key", meta: { api_key: "cog_work" } },
+    },
+  );
+  const shared = { command: "devin", env: { PATH: "/bin" } };
+  assert.strictEqual(withDevinHostCredential(shared), shared);
 });
 
 it("finds the CLI's credentials.toml where each platform's CLI writes it", () => {

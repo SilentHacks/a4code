@@ -44,12 +44,12 @@ const UserStatusResponse = Schema.Struct({
 });
 const decodeUserStatus = Schema.decodeUnknownEffect(UserStatusResponse);
 
-/**
- * The Devin CLI prefers `WINDSURF_API_KEY` to its stored login, which is how one environment
- * runs several Devin accounts: its login store has a fixed path on Windows.
- */
+/** The instance environment variable that holds a Devin account's token. */
+export const DEVIN_TOKEN_VARIABLE = "DEVIN_API_TOKEN";
+
+/** An instance with its own token runs as that account; without one it shares the CLI login. */
 export function devinEnvironmentCredentials(environment: NodeJS.ProcessEnv) {
-  const apiKey = environment.WINDSURF_API_KEY?.trim();
+  const apiKey = environment[DEVIN_TOKEN_VARIABLE]?.trim();
   return apiKey
     ? {
         apiKey,
@@ -58,7 +58,31 @@ export function devinEnvironmentCredentials(environment: NodeJS.ProcessEnv) {
     : undefined;
 }
 
-/** Names the account an instance's API key signs in to, so only instances sharing it share auth. */
+/**
+ * Hands the instance's token to the CLI through ACP `authenticate` and keeps it out of the agent's
+ * environment, where every terminal and tool the agent starts would inherit it.
+ */
+export function withDevinHostCredential<
+  Spawn extends { readonly env?: NodeJS.ProcessEnv | undefined },
+>(
+  spawn: Spawn,
+): Spawn & {
+  readonly hostCredential?: {
+    readonly methodId: string;
+    readonly meta: { readonly api_key: string };
+  };
+} {
+  const credentials = spawn.env && devinEnvironmentCredentials(spawn.env);
+  if (!credentials) return spawn;
+  const { [DEVIN_TOKEN_VARIABLE]: _token, ...env } = spawn.env ?? {};
+  return {
+    ...spawn,
+    env,
+    hostCredential: { methodId: "windsurf-api-key", meta: { api_key: credentials.apiKey } },
+  };
+}
+
+/** Names the account an instance's token signs in to, so only instances sharing it share auth. */
 export function devinCredentialScope(environment: NodeJS.ProcessEnv) {
   const credentials = devinEnvironmentCredentials(environment);
   return credentials

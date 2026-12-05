@@ -411,12 +411,12 @@ export const makeAcpRegistryAuth = Effect.fn("makeAcpRegistryAuth")(function* (o
         Effect.fail(failure("logout", "The ACP agent did not finish signing out in time.")),
     }),
   );
-  // The agent's own logout clears the login its other instances share, not this instance's key.
+  // The agent's own logout clears the login its other instances share, not this instance's token.
   const signOut = options.credentialScope
     ? Effect.fail(
         failure(
           "logout",
-          "This instance signs in with its API key. Clear the key in provider settings to sign out.",
+          "This instance signs in with its Devin token. Remove the token in provider settings to sign out.",
         ),
       )
     : (Option.isSome(coordinator)

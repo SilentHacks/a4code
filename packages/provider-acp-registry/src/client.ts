@@ -11,11 +11,11 @@ export const acpRegistryClient = defineProviderClient({
   acpRegistryAgentEnvironmentFields: {
     devin: [
       {
-        name: "WINDSURF_API_KEY",
-        label: "Devin API key",
+        name: "DEVIN_API_TOKEN",
+        label: "Devin token",
         description:
-          "Optional. Signs this instance in to its own Devin account instead of the Devin CLI login on this environment.",
-        placeholder: "Paste API key",
+          "Optional. Runs this instance as its own Devin account. Create a personal access token in Devin under Settings > Devin API. Leave empty to use the Devin CLI login on this environment.",
+        placeholder: "cog_...",
         sensitive: true,
       },
     ],

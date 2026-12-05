@@ -48,6 +48,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import { isDevinAgent, withDevinHostCredential } from "./devinUsageLimits.ts";
 import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
 
 const ACP_REGISTRY_URL = "https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json";
@@ -2264,68 +2265,76 @@ export const makeAcpRegistryCatalog = Effect.fn("AcpRegistryCatalog.make")(funct
   });
 
   // A cached index can pin a version whose archive was since removed upstream.
-  const resolve: AcpRegistryCatalog["Service"]["resolve"] = Effect.fn("AcpRegistryCatalog.resolve")(
-    function* (settings, cwd, environment) {
-      if (settings.source === "local") {
-        const executable = settings.commandPath.trim();
-        if (!executable) {
-          return yield* new AcpRegistryError({
-            reason: "agent_not_configured",
-            detail: "Local ACP provider requires an executable.",
-          });
-        }
-        const env = environment ?? hostEnvironment;
-        const command = yield* resolveExecutable(executable, env);
-        if (command === undefined) {
-          return yield* new AcpRegistryError({
-            reason: "runner_unavailable",
-            detail: "Local ACP executable is not available on this environment's PATH.",
-          });
-        }
-        yield* validateLocalExecutable(command);
-        const root = path.parse(command).root;
-        // Resolve only the base so symlink/.. segments keep filesystem semantics.
-        const absoluteCommand = path.isAbsolute(command)
-          ? command
-          : `${path.resolve(root)}${path.sep}${command.slice(root.length)}`;
-        return {
-          distribution: "local",
-          spawn: {
-            command: absoluteCommand,
-            args: settings.commandArgs,
-            cwd,
-            env,
-            shell: false,
-          },
-        } satisfies ResolvedAcpRegistryAgent;
+  const resolve: AcpRegistryCatalog["Service"]["resolve"] = (settings, cwd, environment) =>
+    resolveAgent(settings, cwd, environment).pipe(
+      Effect.map((resolved) =>
+        isDevinAgent(settings, path.basename)
+          ? { ...resolved, spawn: withDevinHostCredential(resolved.spawn) }
+          : resolved,
+      ),
+    );
+  const resolveAgent: AcpRegistryCatalog["Service"]["resolve"] = Effect.fn(
+    "AcpRegistryCatalog.resolve",
+  )(function* (settings, cwd, environment) {
+    if (settings.source === "local") {
+      const executable = settings.commandPath.trim();
+      if (!executable) {
+        return yield* new AcpRegistryError({
+          reason: "agent_not_configured",
+          detail: "Local ACP provider requires an executable.",
+        });
       }
-      const registry = yield* loadRegistry();
-      return yield* resolveWithRegistry(settings, cwd, environment, registry).pipe(
-        Effect.catchIf(
-          (error) => error.reason === "download_failed",
-          (error) =>
-            Effect.gen(function* () {
-              const { index: latest } = yield* refreshRegistry().pipe(Effect.mapError(() => error));
-              const agentId = settings.agentId.trim();
-              const identityIn = (index: AcpRegistryIndex) => {
-                const agent = index.agents.find((candidate) => candidate.id === agentId);
-                if (agent === undefined) return undefined;
-                const distribution = resolveAcpRegistryDistribution({
-                  agent,
-                  preference: settings.distribution,
-                  platformTarget,
-                });
-                return distribution === undefined
-                  ? undefined
-                  : registryLaunchIdentity({ version: agent.version, distribution });
-              };
-              if (identityIn(latest) === identityIn(registry)) return yield* error;
-              return yield* resolveWithRegistry(settings, cwd, environment, latest);
-            }),
-        ),
-      );
-    },
-  );
+      const env = environment ?? hostEnvironment;
+      const command = yield* resolveExecutable(executable, env);
+      if (command === undefined) {
+        return yield* new AcpRegistryError({
+          reason: "runner_unavailable",
+          detail: "Local ACP executable is not available on this environment's PATH.",
+        });
+      }
+      yield* validateLocalExecutable(command);
+      const root = path.parse(command).root;
+      // Resolve only the base so symlink/.. segments keep filesystem semantics.
+      const absoluteCommand = path.isAbsolute(command)
+        ? command
+        : `${path.resolve(root)}${path.sep}${command.slice(root.length)}`;
+      return {
+        distribution: "local",
+        spawn: {
+          command: absoluteCommand,
+          args: settings.commandArgs,
+          cwd,
+          env,
+          shell: false,
+        },
+      } satisfies ResolvedAcpRegistryAgent;
+    }
+    const registry = yield* loadRegistry();
+    return yield* resolveWithRegistry(settings, cwd, environment, registry).pipe(
+      Effect.catchIf(
+        (error) => error.reason === "download_failed",
+        (error) =>
+          Effect.gen(function* () {
+            const { index: latest } = yield* refreshRegistry().pipe(Effect.mapError(() => error));
+            const agentId = settings.agentId.trim();
+            const identityIn = (index: AcpRegistryIndex) => {
+              const agent = index.agents.find((candidate) => candidate.id === agentId);
+              if (agent === undefined) return undefined;
+              const distribution = resolveAcpRegistryDistribution({
+                agent,
+                preference: settings.distribution,
+                platformTarget,
+              });
+              return distribution === undefined
+                ? undefined
+                : registryLaunchIdentity({ version: agent.version, distribution });
+            };
+            if (identityIn(latest) === identityIn(registry)) return yield* error;
+            return yield* resolveWithRegistry(settings, cwd, environment, latest);
+          }),
+      ),
+    );
+  });
 
   const uninstallManagedBinary: AcpRegistryCatalog["Service"]["uninstallManagedBinary"] = (input) =>
     hostSettings

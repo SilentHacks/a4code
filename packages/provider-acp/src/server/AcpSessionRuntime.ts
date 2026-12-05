@@ -102,6 +102,11 @@ export interface AcpSpawnInput {
   readonly env?: NodeJS.ProcessEnv;
   readonly extendEnv?: boolean;
   readonly shell?: false;
+  /** A credential the host holds for this agent, sent in `authenticate` before any session opens. */
+  readonly hostCredential?: {
+    readonly methodId: string;
+    readonly meta: NonNullable<EffectAcpSchema.AuthenticateRequest["_meta"]>;
+  };
 }
 
 // A provided env is the complete child environment, as in OpenCodeRuntime. Extending it would
@@ -2568,7 +2573,15 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
       return { sessionId, sessionSetupResult };
     });
 
-    if (options.authenticateEagerly === true) {
+    if (options.spawn.hostCredential) {
+      const { methodId, meta } = options.spawn.hostCredential;
+      // The credential stays out of the request log.
+      yield* runLoggedRequest(
+        "authenticate",
+        { methodId },
+        acp.agent.authenticate({ methodId, _meta: meta }),
+      );
+    } else if (options.authenticateEagerly === true) {
       // The configured method is authoritative here: Antigravity accepts
       // methods (API key, Vertex) it does not list in `initialize`.
       const authenticatePayload = {
