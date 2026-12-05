@@ -4,7 +4,9 @@ import * as Effect from "effect/Effect";
 import * as NodePath from "node:path";
 
 import {
+  devinCredentialScope,
   devinCredentialsPath,
+  devinEnvironmentCredentials,
   devinUsageWindows,
   parseDevinCredentials,
 } from "./devinUsageLimits.ts";
@@ -65,6 +67,23 @@ it("reads the CLI's key and server from credentials.toml", () => {
     { apiKey: "devin-abc", apiServerUrl: "https://server.codeium.com" },
   );
   assert.isUndefined(parseDevinCredentials('api_server_url = "https://server.codeium.com"\n'));
+});
+
+it("gives an instance with its own API key its own account", () => {
+  assert.isUndefined(devinEnvironmentCredentials({ WINDSURF_API_KEY: " " }));
+  assert.deepStrictEqual(devinEnvironmentCredentials({ WINDSURF_API_KEY: "devin-work" }), {
+    apiKey: "devin-work",
+    apiServerUrl: "https://server.codeium.com",
+  });
+  assert.isUndefined(devinCredentialScope({}));
+  assert.strictEqual(
+    devinCredentialScope({ WINDSURF_API_KEY: "devin-work" }),
+    devinCredentialScope({ WINDSURF_API_KEY: "devin-work" }),
+  );
+  assert.notStrictEqual(
+    devinCredentialScope({ WINDSURF_API_KEY: "devin-work" }),
+    devinCredentialScope({ WINDSURF_API_KEY: "devin-home" }),
+  );
 });
 
 it("finds the CLI's credentials.toml where each platform's CLI writes it", () => {

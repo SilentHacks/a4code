@@ -63,7 +63,13 @@ import { ProviderWizardAuthenticationStep } from "./ProviderWizardAuthentication
 import { resolveOfficialAcpRegistryIconUrl } from "./AcpRegistryIcon";
 import { AddManagedCodexAccountDialog } from "./CodexSetupSection";
 import { MultipleAccountsNote } from "./MultipleAccountsNote";
-import { ProviderEnvironmentSection } from "./ProviderInstanceCard";
+import {
+  nextProviderEnvironmentWithFieldSecret,
+  nextProviderEnvironmentWithFieldValue,
+  ProviderEnvironmentFieldRow,
+  ProviderEnvironmentSection,
+  providerEnvironmentWithoutNames,
+} from "./ProviderInstanceCard";
 import { useSecretSources } from "./SecretSourceInput";
 
 const INSTANCE_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
@@ -190,7 +196,7 @@ export function AddProviderInstanceDialog({
     {},
   );
   const [selectedAcp, setSelectedAcp] = useState<AcpRegistrySearchAgent | null>(null);
-  const [localEnvironment, setLocalEnvironment] = useState<
+  const [acpEnvironment, setAcpEnvironment] = useState<
     ReadonlyArray<ProviderInstanceEnvironmentVariable>
   >([]);
   const [isManualAcpConfiguration, setIsManualAcpConfiguration] = useState(false);
@@ -253,6 +259,11 @@ export function AddProviderInstanceDialog({
     : selectedAcp !== null || (isManualAcpConfiguration && manualAgentId.length > 0)
       ? null
       : gt`Select an ACP or configure one manually.`;
+  const acpEnvironmentFields =
+    (isAcpRegistry &&
+      selectedAcp &&
+      driverOption.acpRegistryAgentEnvironmentFields?.[selectedAcp.id]) ||
+    [];
   const wizardStepSummaries = isAcpRegistry
     ? ([
         isLocalAcp ? gt`Local ACP command` : (selectedAcp?.name ?? (manualAgentId || null)),
@@ -323,6 +334,7 @@ export function AddProviderInstanceDialog({
       existingIds,
     );
     setSelectedAcp(agent);
+    setAcpEnvironment([]);
     setIsManualAcpConfiguration(false);
     setIdentityByDriver((existing) =>
       updateProviderIdentityDraft(existing, ACP_REGISTRY_DRIVER_KIND, {
@@ -374,7 +386,7 @@ export function AddProviderInstanceDialog({
         instanceIdOverride: null,
       }),
     );
-    setLocalEnvironment([]);
+    setAcpEnvironment([]);
     setHasAttemptedSubmit(false);
   };
 
@@ -400,7 +412,9 @@ export function AddProviderInstanceDialog({
       ...(label.trim().length > 0 ? { displayName: label.trim() } : {}),
       ...(normalizedAccentColor ? { accentColor: normalizedAccentColor } : {}),
       ...(hasConfig ? { config } : {}),
-      ...(isLocalAcp && localEnvironment.length > 0 ? { environment: localEnvironment } : {}),
+      ...((isLocalAcp || acpEnvironmentFields.length > 0) && acpEnvironment.length > 0
+        ? { environment: acpEnvironment }
+        : {}),
     };
     const brandedId = ProviderInstanceId.make(instanceId);
     setIsSaving(true);
@@ -576,8 +590,8 @@ export function AddProviderInstanceDialog({
                             />
                             {isLocalAcp ? (
                               <ProviderEnvironmentSection
-                                environment={localEnvironment}
-                                onChange={setLocalEnvironment}
+                                environment={acpEnvironment}
+                                onChange={setAcpEnvironment}
                                 secretSources={secretSources}
                                 environmentId={environmentId}
                               />
@@ -726,6 +740,31 @@ export function AddProviderInstanceDialog({
                     />
                   }
                 />
+                {acpEnvironmentFields.map((field) => (
+                  <ProviderEnvironmentFieldRow
+                    key={field.name}
+                    field={field}
+                    variable={acpEnvironment.find((variable) => variable.name === field.name)}
+                    idPrefix="add-provider"
+                    onCommit={(target, value) =>
+                      setAcpEnvironment((existing) =>
+                        nextProviderEnvironmentWithFieldValue(existing, target, value),
+                      )
+                    }
+                    onSecretChange={(target, secret) =>
+                      setAcpEnvironment((existing) =>
+                        nextProviderEnvironmentWithFieldSecret(existing, target, secret),
+                      )
+                    }
+                    onRemove={(target) =>
+                      setAcpEnvironment((existing) =>
+                        providerEnvironmentWithoutNames(existing, new Set([target.name])),
+                      )
+                    }
+                    secretSources={secretSources}
+                    environmentId={environmentId}
+                  />
+                ))}
               </SettingsGroup>
 
               {!isAcpRegistry && driverSettingsFields.length > 0 ? (

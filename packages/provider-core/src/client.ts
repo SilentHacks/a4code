@@ -40,6 +40,12 @@ export interface ProviderClientDefinition {
   readonly modelFamilies?: ReadonlyArray<string>;
   readonly settingsSchema: ProviderSettingsSchema;
   readonly environmentFields?: ReadonlyArray<ProviderEnvironmentField>;
+  /** Environment fields for single ACP Registry agents, keyed by agent ID. */
+  readonly acpRegistryAgentEnvironmentFields?: Readonly<
+    Record<string, ReadonlyArray<ProviderEnvironmentField>>
+  >;
+  /** Names the provider's usage limits when they come from one agent rather than the driver. */
+  readonly usageLabel?: string;
   readonly hasDefaultInstance?: boolean;
   readonly badgeLabel?: string;
   /** `false` lists the provider under Add provider's "Show more" instead of up front. */

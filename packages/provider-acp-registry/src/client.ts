@@ -6,6 +6,20 @@ import { AcpRegistrySettings } from "./settings.ts";
 export const acpRegistryClient = defineProviderClient({
   driverKind: ProviderDriverKind.make("acpRegistry"),
   label: "ACP Registry",
+  // Devin is the only registry agent whose limits A4 Code reads.
+  usageLabel: "Devin",
+  acpRegistryAgentEnvironmentFields: {
+    devin: [
+      {
+        name: "WINDSURF_API_KEY",
+        label: "Devin API key",
+        description:
+          "Optional. Signs this instance in to its own Devin account instead of the Devin CLI login on this environment.",
+        placeholder: "Paste API key",
+        sensitive: true,
+      },
+    ],
+  },
   settingsSchema: AcpRegistrySettings,
   hasDefaultInstance: false,
   icon: {

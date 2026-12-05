@@ -1,6 +1,6 @@
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { minuteTick } from "@t3tools/client-runtime/clock";
-import { providerClients } from "@t3tools/client-runtime/provider-clients";
+import { providerUsageLabel } from "@t3tools/client-runtime/provider-clients";
 import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
 import type { EnvironmentId } from "@t3tools/contracts";
 import {
@@ -110,7 +110,7 @@ export function useRefreshLimits(
 
 export function accountName(account: LimitAccount, resolve: MessageResolver): string {
   if (account.displayName) return account.displayName;
-  if (!account.email) return providerClients.get(account.driver)?.label ?? account.driver;
+  if (!account.email) return providerUsageLabel(account.driver);
   return (
     emailInitials(account.email) || resolve(msg({ context: "fallback account name" })`Account`)
   );
@@ -409,7 +409,7 @@ export function UsageLimitsSection(props: {
           <View layout={{ flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 4 }}>
             <ProviderDot driver={pool.driver} size={10} />
             <Text fontSize={16} fontWeight="medium" color={theme.foreground}>
-              {providerClients.get(pool.driver)?.label ?? pool.driver}
+              {providerUsageLabel(pool.driver)}
             </Text>
           </View>
           {displayLimitWindows(pool).map((window) => {

@@ -289,7 +289,7 @@ function readProviderEnvironmentVariable(
   return environment?.find((variable) => variable.name === name);
 }
 
-function providerEnvironmentWithoutNames(
+export function providerEnvironmentWithoutNames(
   environment: ReadonlyArray<ProviderInstanceEnvironmentVariable> | undefined,
   names: ReadonlySet<string>,
 ): ReadonlyArray<ProviderInstanceEnvironmentVariable> {
@@ -342,7 +342,7 @@ export function nextProviderEnvironmentWithFieldSecret(
     : [...others, { name: field.name, value: secret, sensitive: true }];
 }
 
-function ProviderEnvironmentFieldRow(props: {
+export function ProviderEnvironmentFieldRow(props: {
   readonly field: ProviderEnvironmentField;
   readonly variable: ProviderInstanceEnvironmentVariable | undefined;
   readonly idPrefix: string;
@@ -1020,7 +1020,14 @@ export function ProviderInstanceCard({
         : (rest as ProviderInstanceConfig),
     );
   };
-  const environmentFields = driverOption?.environmentFields ?? [];
+  const environmentFields =
+    driverOption?.environmentFields ??
+    (readConfigString(instance.config, "source") === "local"
+      ? undefined
+      : driverOption?.acpRegistryAgentEnvironmentFields?.[
+          readConfigString(instance.config, "agentId") ?? ""
+        ]) ??
+    [];
   const environmentFieldNames = new Set(environmentFields.map((field) => field.name));
   const genericEnvironment = providerEnvironmentWithoutNames(
     instance.environment,

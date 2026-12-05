@@ -17,6 +17,8 @@ import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } fr
 // The Devin CLI reads its quota from this Windsurf seat-management RPC with its stored login.
 const GET_USER_STATUS = "/exa.seat_management_pb.SeatManagementService/GetUserStatus";
 const CLI_VERSION = "3000.14.30821";
+// Where the CLI sends an API key that names no server of its own.
+const DEFAULT_API_SERVER_URL = "https://server.codeium.com";
 
 /** Protobuf JSON writes int64 as a string. */
 const Int64 = Schema.Union([Schema.Number, Schema.String]);
@@ -41,6 +43,28 @@ const UserStatusResponse = Schema.Struct({
   planInfo: Schema.optional(PlanInfo),
 });
 const decodeUserStatus = Schema.decodeUnknownEffect(UserStatusResponse);
+
+/**
+ * The Devin CLI prefers `WINDSURF_API_KEY` to its stored login, which is how one environment
+ * runs several Devin accounts: its login store has a fixed path on Windows.
+ */
+export function devinEnvironmentCredentials(environment: NodeJS.ProcessEnv) {
+  const apiKey = environment.WINDSURF_API_KEY?.trim();
+  return apiKey
+    ? {
+        apiKey,
+        apiServerUrl: environment.WINDSURF_API_SERVER_URL?.trim() || DEFAULT_API_SERVER_URL,
+      }
+    : undefined;
+}
+
+/** Names the account an instance's API key signs in to, so only instances sharing it share auth. */
+export function devinCredentialScope(environment: NodeJS.ProcessEnv) {
+  const credentials = devinEnvironmentCredentials(environment);
+  return credentials
+    ? Hex.encode(sha256(new TextEncoder().encode(`devin-key\0${credentials.apiKey}`))).slice(0, 16)
+    : undefined;
+}
 
 export function isDevinAgent(settings: AcpRegistrySettings, basename: (path: string) => string) {
   return settings.source === "local"
@@ -136,12 +160,14 @@ export const makeDevinUsageProbe = Effect.fn("makeDevinUsageProbe")(function* (
 
   return Effect.gen(function* (): Effect.fn.Return<ServerProviderUsageLimits> {
     const checkedAt = DateTime.formatIso(yield* DateTime.now);
-    const credentials = credentialsPath
-      ? yield* fs.readFileString(credentialsPath).pipe(
-          Effect.map(parseDevinCredentials),
-          Effect.orElseSucceed(() => undefined),
-        )
-      : undefined;
+    const credentials =
+      devinEnvironmentCredentials(environment) ??
+      (credentialsPath
+        ? yield* fs.readFileString(credentialsPath).pipe(
+            Effect.map(parseDevinCredentials),
+            Effect.orElseSucceed(() => undefined),
+          )
+        : undefined);
     if (!credentials) {
       return makeUnavailableUsageLimits({
         checkedAt,

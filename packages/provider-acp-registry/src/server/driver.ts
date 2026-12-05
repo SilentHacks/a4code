@@ -32,7 +32,7 @@ import { makeAcpRegistryTextGeneration } from "./textGeneration.ts";
 import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
 import { makeManagedServerProvider } from "@t3tools/provider-core/server/managedProvider";
 import { resolveUsageLimitsAfterProbe } from "@t3tools/provider-core/server/usageLimits";
-import { isDevinAgent, makeDevinUsageProbe } from "./devinUsageLimits.ts";
+import { devinCredentialScope, isDevinAgent, makeDevinUsageProbe } from "./devinUsageLimits.ts";
 import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
 import {
   defaultProviderContinuationIdentity,
@@ -1305,6 +1305,7 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
       settings: effectiveConfig,
       cwd: host.paths.cwd,
       environment: processEnvironment,
+      credentialScope: devinUsage ? devinCredentialScope(processEnvironment) : undefined,
       onChanged: (authenticated) =>
         confirmedAuthentication
           .set(authenticated)

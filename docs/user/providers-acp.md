@@ -42,6 +42,10 @@ File reads and searches never wait for approval. Devin runs commands in A4 Code 
 
 Devin’s daily and weekly usage limits appear in Usage limits once you sign in to the Devin CLI on the environment.
 
+## Multiple Devin accounts
+
+Devin instances share the Devin CLI login on the environment. To run another account, add Devin again from the ACP Registry and paste that account's API key into **Devin API key**, either while adding it or later under the instance's **Setup** settings. Each account then shows its own limits under **Devin** in Usage limits. To sign such an instance out, clear its key.
+
 ## Checkpoints
 
 Checkpoint rollback restores workspace files as usual. Because ACP agents cannot rewind their own conversation, the next turn starts a fresh session with the kept conversation history.
