@@ -15,6 +15,13 @@ module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => 
     console.log("[server-compile-cache] Skipping untrusted bundle");
     return;
   }
+  // Windows payloads are budgeted for fast NSIS updates and ship without the cache upstream
+  // (CI cross-builds win32 from Linux, so generation never runs there). Native Windows builds
+  // would add ~40 loose cache files and exceed WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT.
+  if (electronPlatformName === "win32") {
+    console.log("[server-compile-cache] Skipping win32 target to keep the NSIS payload budget");
+    return;
+  }
   const targetArch = ["ia32", "x64", "armv7l", "arm64", "universal"][arch];
   const runsWithRosetta =
     electronPlatformName === "darwin" &&
