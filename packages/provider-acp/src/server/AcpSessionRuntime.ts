@@ -2579,7 +2579,7 @@ export const make = Effect.fn("AcpSessionRuntime.make")(function* (
       yield* runLoggedRequest(
         "authenticate",
         { methodId },
-        acp.agent.authenticate({ methodId, _meta: meta }),
+        withStartupTimeout("authenticate", acp.agent.authenticate({ methodId, _meta: meta })),
       );
     } else if (options.authenticateEagerly === true) {
       // The configured method is authoritative here: Antigravity accepts
